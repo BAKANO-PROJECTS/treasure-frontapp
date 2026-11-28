@@ -1250,6 +1250,10 @@ export interface ClosingLine {
   containerSize: number
   caseSize: number
   countsOpen: boolean
+  /** Tipos que se cuentan aparte y suman al producto (Bacardi Blanco / Gold). */
+  variants: string[]
+  physicalBy?: Record<string, number> | null
+  recountBy?: Record<string, number> | null
   /** Lo que contó el bartender (envases); undefined = no lo ve quien mira (a ciegas). */
   physical?: number | null
   recount: number | null
@@ -1292,7 +1296,7 @@ export async function apiStartInitialCount() {
   return data.count
 }
 
-export async function apiSaveClosingLines(id: string, lines: Array<{ productId: string; physical: number | null }>) {
+export async function apiSaveClosingLines(id: string, lines: Array<{ productId: string; physical: number | null; by?: Record<string, number> }>) {
   const { data } = await http.put<{ count: ClosingCount }>(`/bar-stock/counts/${id}/lines`, { lines })
   return data.count
 }
@@ -1302,7 +1306,7 @@ export async function apiSendClosingCount(id: string) {
   return data.count
 }
 
-export async function apiRecountLines(id: string, lines: Array<{ productId: string; recount?: number | null; motive?: string }>) {
+export async function apiRecountLines(id: string, lines: Array<{ productId: string; recount?: number | null; motive?: string; by?: Record<string, number> }>) {
   const { data } = await http.put<{ count: ClosingCount }>(`/bar-stock/counts/${id}/recount`, { lines })
   return data.count
 }

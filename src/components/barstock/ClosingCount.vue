@@ -81,6 +81,9 @@ function totalOf(l: ClosingLine, p: Parts) {
 }
 /** Qué valor edita cada quien: el bartender lo contado; la directora su recuento. */
 const editValue = (l: ClosingLine) => (recounting.value ? l.recount : l.physical)
+const editBy = (l: ClosingLine) => (recounting.value ? l.recountBy : l.physicalBy)
+/** Con tipos (Bacardi Blanco / Gold) cada tipo se cuenta aparte; si no, uno solo con la clave del producto. */
+const slots = (l: ClosingLine) => (l.variants?.length ? l.variants.map((v) => ({ key: `${l.product}|${v}`, variant: v })) : [{ key: l.product, variant: '' }])
 
 function hydrate(c: ClosingCount | null) {
   count.value = c
@@ -93,8 +96,11 @@ function hydrate(c: ClosingCount | null) {
     saved = {}
   }
   for (const l of c.lines) {
-    const v = editValue(l)
-    parts[l.product] = saved[l.product] ?? (v === null || v === undefined ? (null as unknown as Parts) : partsOf(l, v))
+    const by = editBy(l)
+    for (const s of slots(l)) {
+      const v = s.variant ? by?.[s.variant] : editValue(l)
+      parts[s.key] = saved[s.key] ?? (v === null || v === undefined ? (null as unknown as Parts) : partsOf(l, v))
+    }
   }
   // Lo contado sin señal en este teléfono vuelve y se envía.
   dirty.clear()
@@ -127,7 +133,8 @@ onMounted(load)
 /* ── Pestañas por categoría (con ✓ al terminar) ── */
 const ORDER: CountGroup[] = ['licores', 'vinos', 'cervezas', 'gaseosas', 'insumos']
 const group = shallowRef<CountGroup>('licores')
-const isDone = (l: ClosingLine) => parts[l.product] !== null && parts[l.product] !== undefined
+const isSet = (key: string) => parts[key] !== null && parts[key] !== undefined
+const isDone = (l: ClosingLine) => slots(l).every((s) => isSet(s.key))
 const groups = computed(() =>
   ORDER.map((key) => {
     const items = (count.value?.lines ?? []).filter((l) => l.group === key)
@@ -137,14 +144,14 @@ const groups = computed(() =>
 const current = computed(() => groups.value.find((g) => g.key === group.value) ?? groups.value[0])
 const doneTotal = computed(() => (count.value?.lines ?? []).filter(isDone).length)
 
-function set(l: ClosingLine, patch: Partial<Parts>) {
-  const prev = parts[l.product] ?? { closed: 0, open: 0, cases: 0 }
-  parts[l.product] = { ...prev, ...patch }
-  dirty.add(l.product)
+function set(key: string, patch: Partial<Parts>) {
+  const prev = parts[key] ?? { closed: 0, open: 0, cases: 0 }
+  parts[key] = { ...prev, ...patch }
+  dirty.add(key)
   schedule()
 }
 function markZero(l: ClosingLine) {
-  set(l, { closed: 0, open: 0, cases: 0 })
+  for (const s of slots(l)) if (!isSet(s.key)) set(s.key, { closed: 0, open: 0, cases: 0 })
 }
 
 /* ── Guardar: en el teléfono al instante; en el servidor cada pocos segundos ── */
@@ -164,12 +171,16 @@ async function flush() {
   const c = count.value
   if (!c || !dirty.size) return true
   const lines = c.lines
-    .filter((l) => dirty.has(l.product) && parts[l.product])
-    .map((l) => ({ productId: l.product, value: totalOf(l, parts[l.product]!) }))
+    .filter((l) => slots(l).some((s) => dirty.has(s.key) && parts[s.key]))
+    .map((l) => {
+      if (!l.variants?.length) return { productId: l.product, value: totalOf(l, parts[l.product]!) as number | null }
+      const by = Object.fromEntries(slots(l).filter((s) => parts[s.key]).map((s) => [s.variant, totalOf(l, parts[s.key]!)]))
+      return { productId: l.product, value: null, by }
+    })
   try {
     const next = recounting.value
-      ? await apiRecountLines(c.id, lines.map((x) => ({ productId: x.productId, recount: x.value })))
-      : await apiSaveClosingLines(c.id, lines.map((x) => ({ productId: x.productId, physical: x.value })))
+      ? await apiRecountLines(c.id, lines.map((x) => ({ productId: x.productId, ...(x.by ? { by: x.by } : { recount: x.value }) })))
+      : await apiSaveClosingLines(c.id, lines.map((x) => ({ productId: x.productId, physical: x.value, ...(x.by ? { by: x.by } : {}) })))
     dirty.clear()
     try {
       localStorage.removeItem(draftKey.value)
@@ -431,28 +442,35 @@ const limitNote = computed(() =>
               <strong>{{ l.name }}</strong> <small>({{ l.containerLabel }})</small>
               <button v-if="!isDone(l)" type="button" class="btn-text zero" @click="markZero(l)">No hay</button>
             </p>
-            <template v-if="l.countsOpen">
-              <QtyStepper :model-value="parts[l.product]?.closed ?? 0" allow-zero :label="`Cerradas`" @update:model-value="set(l, { closed: $event })" />
-              <div class="seg" role="radiogroup" :aria-label="`Abierta de ${l.name}`">
-                <button
-                  v-for="o in OPEN"
-                  :key="o.value"
-                  type="button"
-                  role="radio"
-                  :aria-checked="parts[l.product]?.open === o.value"
-                  :class="{ on: parts[l.product] && parts[l.product]!.open === o.value }"
-                  @click="set(l, { open: o.value })"
-                >
-                  {{ o.label }}
-                </button>
-              </div>
-            </template>
-            <template v-else-if="l.caseSize > 0">
-              <QtyStepper :model-value="parts[l.product]?.cases ?? 0" allow-zero :label="`Cajas de ${l.caseSize}`" @update:model-value="set(l, { cases: $event })" />
-              <QtyStepper :model-value="parts[l.product]?.closed ?? 0" allow-zero label="Sueltas" @update:model-value="set(l, { closed: $event })" />
-              <small v-if="parts[l.product]" class="muted">= {{ totalOf(l, parts[l.product]!) }} {{ unit(l, totalOf(l, parts[l.product]!)) }}</small>
-            </template>
-            <QtyStepper v-else :model-value="parts[l.product]?.closed ?? 0" allow-zero :label="unit(l, 2)" @update:model-value="set(l, { closed: $event })" />
+            <div v-for="s in slots(l)" :key="s.key" class="slot" :class="{ 'slot--variant': s.variant }">
+              <p v-if="s.variant" class="slot-name">
+                {{ s.variant }}
+                <i v-if="isSet(s.key)" class="fa-solid fa-check" aria-hidden="true" />
+              </p>
+              <template v-if="l.countsOpen">
+                <QtyStepper :model-value="parts[s.key]?.closed ?? 0" allow-zero :label="`Cerradas`" @update:model-value="set(s.key, { closed: $event })" />
+                <div class="seg" role="radiogroup" :aria-label="`Abierta de ${l.name}${s.variant ? ` ${s.variant}` : ''}`">
+                  <button
+                    v-for="o in OPEN"
+                    :key="o.value"
+                    type="button"
+                    role="radio"
+                    :aria-checked="parts[s.key]?.open === o.value"
+                    :class="{ on: parts[s.key] && parts[s.key]!.open === o.value }"
+                    @click="set(s.key, { open: o.value })"
+                  >
+                    {{ o.label }}
+                  </button>
+                </div>
+              </template>
+              <template v-else-if="l.caseSize > 0">
+                <QtyStepper :model-value="parts[s.key]?.cases ?? 0" allow-zero :label="`Cajas de ${l.caseSize}`" @update:model-value="set(s.key, { cases: $event })" />
+                <QtyStepper :model-value="parts[s.key]?.closed ?? 0" allow-zero label="Sueltas" @update:model-value="set(s.key, { closed: $event })" />
+                <small v-if="parts[s.key]" class="muted">= {{ totalOf(l, parts[s.key]!) }} {{ unit(l, totalOf(l, parts[s.key]!)) }}</small>
+              </template>
+              <QtyStepper v-else :model-value="parts[s.key]?.closed ?? 0" allow-zero :label="unit(l, 2)" @update:model-value="set(s.key, { closed: $event })" />
+            </div>
+            <p v-if="l.variants?.length" class="muted slot-hint">Cuenta cada tipo por separado: se suman en {{ l.name }}.</p>
           </li>
         </ul>
 
@@ -679,6 +697,36 @@ const limitNote = computed(() =>
 
 .item--done {
   border-color: var(--pill-ok-bg);
+}
+
+.slot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  &--variant {
+    padding: 0.6rem 0.7rem;
+    border-left: 3px solid var(--navy-600);
+    border-radius: var(--radius-sm);
+    background: var(--cream-100);
+  }
+}
+
+.slot-name {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-weight: 700;
+  color: var(--navy-900);
+
+  i {
+    color: var(--success);
+  }
+}
+
+.slot-hint {
+  font-size: 0.85rem;
 }
 
 .item-name {

@@ -126,6 +126,8 @@ export interface Product {
   caseSize?: number
   /** Lugar en la repisa dentro de su categoría. */
   countOrder?: number
+  /** Tipos que se cuentan aparte en el conteo del bar (Bacardi Blanco / Gold). */
+  variants?: string[]
   /** Producto equivalente en Contífico para facturar. */
   contificoId?: string
   contificoCode?: string

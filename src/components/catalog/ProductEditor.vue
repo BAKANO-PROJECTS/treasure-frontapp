@@ -60,6 +60,7 @@ const form = reactive({
   fresh: editing?.fresh ?? false,
   caseSize: editing?.caseSize ?? 0,
   countOrder: editing?.countOrder ?? 0,
+  variants: (editing?.variants ?? []).join(', '),
   contificoId: editing?.contificoId ?? '',
   wineStyle: (editing?.wineStyle ?? '') as string,
   servingIcon: (editing?.servingIcon ?? '') as string,
@@ -162,6 +163,7 @@ async function save() {
       fresh: form.fresh,
       caseSize: form.caseSize,
       countOrder: form.countOrder,
+      variants: form.fresh ? [] : form.variants.split(',').map((v) => v.trim()).filter(Boolean),
     })
   }
   if (form.kind === 'receta') {
@@ -274,6 +276,11 @@ async function save() {
             <label for="p-order">Orden en la repisa <small>(dentro de su categoría)</small></label>
             <input id="p-order" v-model.number="form.countOrder" type="number" min="0" step="1" />
           </div>
+        </div>
+        <div v-if="!form.fresh" class="field">
+          <label for="p-variants">Tipos para el conteo <small>(opcional, separados por coma)</small></label>
+          <input id="p-variants" v-model="form.variants" type="text" placeholder="Ej.: Silver, Gold, Reposado" />
+          <small class="help">El bar cuenta cada tipo por separado y se suman en este producto. La carta y el precio no cambian.</small>
         </div>
         <div v-if="userStore.isWarehouse" class="field">
           <label for="p-ccost">Costo por {{ form.containerLabel || 'envase' }} (USD, IVA incluido){{ editing ? '' : ' · obligatorio' }}</label>
