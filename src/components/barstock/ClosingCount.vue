@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, shallowRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, shallowRef } from 'vue'
 import QtyStepper from '@/components/supply/QtyStepper.vue'
 import SkeletonList from '@/components/ui/SkeletonList.vue'
 import {
@@ -207,8 +207,14 @@ onBeforeUnmount(() => {
 async function send() {
   const c = count.value
   if (!c || busy.value) return
-  if (doneTotal.value < c.lines.length) {
-    toast.error(`Faltan ${c.lines.length - doneTotal.value} producto(s) por contar`)
+  const missing = c.lines.filter((l) => !isDone(l))
+  if (missing.length) {
+    // 28-nov-2026: el bartender no encontraba cuáles faltaban; se nombran y se lleva al primero.
+    const names = missing.slice(0, 4).map((l) => l.name).join(', ')
+    toast.error(`Faltan ${missing.length} por contar: ${names}${missing.length > 4 ? '…' : ''}. Si no hay, toca «No hay».`)
+    group.value = missing[0]!.group
+    await nextTick()
+    document.querySelector(`[data-product="${missing[0]!.product}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
     return
   }
   if (!(await flush())) {
@@ -429,6 +435,7 @@ const limitNote = computed(() =>
           >
             <i v-if="g.done === g.items.length" class="fa-solid fa-check" aria-hidden="true" />
             {{ g.label }}<template v-if="recounting"> ({{ g.items.length }})</template>
+            <small v-if="g.done < g.items.length" class="cat-left">falta{{ g.items.length - g.done === 1 ? '' : 'n' }} {{ g.items.length - g.done }}</small>
           </button>
         </nav>
         <p v-if="current" class="progress-text">
@@ -437,9 +444,10 @@ const limitNote = computed(() =>
         <div class="bar" aria-hidden="true"><span :style="{ width: `${(doneTotal / Math.max(1, count.lines.length)) * 100}%` }" /></div>
 
         <ul v-if="current" class="items">
-          <li v-for="l in current.items" :key="l.product" class="item" :class="{ 'item--done': isDone(l) }">
+          <li v-for="l in current.items" :key="l.product" :data-product="l.product" class="item" :class="isDone(l) ? 'item--done' : 'item--todo'">
             <p class="item-name">
               <strong>{{ l.name }}</strong> <small>({{ l.containerLabel }})</small>
+              <span v-if="!isDone(l)" class="todo-pill">Sin contar</span>
               <button v-if="!isDone(l)" type="button" class="btn-text zero" @click="markZero(l)">No hay</button>
             </p>
             <div v-for="s in slots(l)" :key="s.key" class="slot" :class="{ 'slot--variant': s.variant }">
@@ -699,6 +707,19 @@ const limitNote = computed(() =>
   border-color: var(--pill-ok-bg);
 }
 
+.item--todo {
+  border-color: var(--pill-warn-ink);
+}
+
+.todo-pill {
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: var(--pill-warn-bg);
+  color: var(--pill-warn-ink);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
 .slot {
   display: flex;
   flex-direction: column;
@@ -739,6 +760,16 @@ const limitNote = computed(() =>
   small {
     color: var(--ink-600);
   }
+}
+
+.cat-left {
+  margin-left: 0.3rem;
+  color: var(--pill-warn-ink);
+  font-weight: 700;
+}
+
+.cat--on .cat-left {
+  color: inherit;
 }
 
 .zero {
