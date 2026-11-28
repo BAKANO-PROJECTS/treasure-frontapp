@@ -48,7 +48,7 @@ async function requestAuthorization() {
   try {
     const cruise = await apiStartAuthorization(props.cruise._id, 'pedir', reason)
     props.cruise.startAuthorization = cruise.startAuthorization
-    toast.success('Pedido a Gerencia: aparece en su «Por decidir»')
+    toast.success('Pedido a Gerencia: le aparece en BAR - STOCK › Control del bar › Por decidir')
   } catch (err) {
     toast.error(apiErrorMessage(err))
   }
@@ -134,6 +134,9 @@ async function start() {
             </p>
             <p v-if="authorization?.status === 'pedida'" class="box-text">
               <strong>Pedida a Gerencia</strong> por {{ authorization.requestedByName }}<template v-if="authorization.reason"> · «{{ authorization.reason }}»</template>.
+              <template v-if="!userStore.isOwner">
+                Gerencia lo autoriza en <b>BAR - STOCK › Control del bar › Por decidir</b> o aquí mismo, en Cruceros › {{ props.cruise.code }} › Iniciar crucero.
+              </template>
             </p>
             <p v-else-if="authorization?.status === 'negada'" class="box-text"><strong>Gerencia no autorizó</strong> el inicio sin conteo.</p>
             <div class="box-actions">
