@@ -4,11 +4,13 @@ import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { useConfirmStore } from '@/stores/confirm'
 import { useSound } from '@/composables/useSound'
-import type { UserRole } from '@/types'
+import type { Cruise, UserRole } from '@/types'
 import BrandSeal from '@/components/ui/BrandSeal.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import { ROLE_HOME } from '@/router'
-import { apiWeeklyOrderCurrent } from '@/services/api'
+import { apiCruises, apiStartAuthorization, apiWeeklyOrderCurrent } from '@/services/api'
+import { apiErrorMessage } from '@/services/httpBase'
+import { useToastStore } from '@/stores/toast'
 import { formatMoney } from '@/utils/format'
 
 interface NavItem {
@@ -216,12 +218,52 @@ async function checkWeeklyOrder() {
   }
 }
 
+/**
+ * Inicio de crucero sin conteo (28-nov-2026: Gerencia no encontraba la solicitud):
+ * a Gerencia se le muestra en todas las pantallas con Autorizar / No autorizar;
+ * a la directora, cuando ya la autorizaron, para que inicie.
+ */
+const toast = useToastStore()
+const startNotices = shallowRef<Cruise[]>([])
+async function checkStartAuth() {
+  const r = userStore.role
+  if (r !== 'duena' && r !== 'direccion') return
+  try {
+    const want = r === 'duena' ? 'pedida' : 'autorizada'
+    startNotices.value = (await apiCruises('planificado')).filter((c) => c.startAuthorization?.status === want)
+  } catch {
+    // Sin señal: se intenta de nuevo en el siguiente ciclo.
+  }
+}
+async function decideStart(c: Cruise, yes: boolean) {
+  const ok = await confirmStore.ask({
+    title: yes ? `¿Autorizar el inicio de ${c.code} sin conteo?` : `¿No autorizar el inicio de ${c.code}?`,
+    message: yes
+      ? 'La directora podrá iniciar el crucero aunque el conteo de cierre del anterior no esté verificado. Queda registrado con tu nombre.'
+      : 'El crucero sigue bloqueado hasta que se verifique el conteo de cierre.',
+    confirmLabel: yes ? 'Autorizar' : 'No autorizar',
+    danger: !yes,
+    icon: yes ? 'fa-circle-check' : 'fa-ban',
+  })
+  if (!ok) return
+  try {
+    await apiStartAuthorization(c._id, yes ? 'autorizar' : 'negar', yes ? 'Autorizado por Gerencia' : '')
+    toast.success(yes ? `Autorizado: la directora ya puede iniciar ${c.code}` : `${c.code} sigue bloqueado`)
+    await checkStartAuth()
+  } catch (err) {
+    toast.error(apiErrorMessage(err))
+  }
+}
 
 onMounted(() => {
   window.addEventListener('resize', measureTopnav, { passive: true })
   measureTopnav()
   void checkWeeklyOrder()
-  orderTimer = setInterval(() => void checkWeeklyOrder(), 10 * 60_000)
+  void checkStartAuth()
+  orderTimer = setInterval(() => {
+    void checkWeeklyOrder()
+    void checkStartAuth()
+  }, 10 * 60_000)
 })
 onBeforeUnmount(() => {
   window.removeEventListener('resize', measureTopnav)
@@ -231,6 +273,7 @@ watch(
   () => route.path,
   (path) => {
     if (path === '/bar-stock') void checkWeeklyOrder()
+    void checkStartAuth()
   },
 )
 
@@ -415,6 +458,21 @@ async function logout() {
       </nav>
 
       <main class="content">
+        <template v-for="c in startNotices" :key="c._id">
+          <div v-if="userStore.role === 'duena'" class="order-notice order-notice--alert" role="alert">
+            <i class="fa-solid fa-bell" aria-hidden="true" />
+            <span>
+              <b>{{ c.startAuthorization?.requestedByName }} pide autorizar el inicio de {{ c.code }}</b> sin el conteo de cierre del crucero anterior<template v-if="c.startAuthorization?.reason"> · «{{ c.startAuthorization.reason }}»</template>.
+            </span>
+            <button type="button" class="btn btn-secondary" @click="decideStart(c, false)">No autorizar</button>
+            <button type="button" class="btn btn-primary" @click="decideStart(c, true)">Autorizar</button>
+          </div>
+          <RouterLink v-else to="/admin/salidas" class="order-notice order-notice--info">
+            <i class="fa-solid fa-circle-check" aria-hidden="true" />
+            <span>Gerencia autorizó el inicio de {{ c.code }}: ya puedes iniciarlo.</span>
+            <strong>Ir a Cruceros <i class="fa-solid fa-arrow-right" aria-hidden="true" /></strong>
+          </RouterLink>
+        </template>
         <Transition name="fade">
           <RouterLink
             v-if="orderNotice && route.path === '/bar-stock'"
@@ -1031,6 +1089,11 @@ async function logout() {
   &--info {
     background: var(--powder-100);
     color: var(--navy-800);
+  }
+
+  &--alert {
+    background: var(--pill-danger-bg);
+    color: var(--danger-ink);
   }
 }
 </style>
