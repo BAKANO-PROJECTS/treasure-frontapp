@@ -4,7 +4,7 @@ import type { Product } from '@/types'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import { formatMoney } from '@/utils/format'
 import { useCatalogStore } from '@/stores/catalog'
-import { doubleShot } from './double'
+import { DOUBLE_SURCHARGE, doubleLiquor } from './double'
 
 /**
  * Trago o cóctel con acompañante (pedido del bar, 19-nov-2026): «Aperol con Sprite»,
@@ -41,12 +41,12 @@ function toggle(id: string) {
 const catalog = useCatalogStore()
 const isDouble = ref(false)
 const shot = computed(() =>
-  doubleShot(
+  doubleLiquor(
     props.product.recipe.map((r) => (typeof r.product === 'string' ? r.product : r.product._id)),
     catalog.products,
   ),
 )
-const price = computed(() => props.product.price + (isDouble.value && shot.value ? shot.value.price : 0))
+const price = computed(() => props.product.price + (isDouble.value && shot.value ? DOUBLE_SURCHARGE : 0))
 
 const name = computed(() => {
   const base = props.product.name + (isDouble.value ? ' doble' : '')
@@ -75,7 +75,7 @@ const name = computed(() => {
     <button v-if="shot" type="button" class="mix-opt mix-double" :aria-pressed="isDouble" @click="isDouble = !isDouble">
       <i class="fa-solid" :class="isDouble ? 'fa-check' : 'fa-plus'" aria-hidden="true" />
       Doble
-      <small>suma {{ formatMoney(shot.price) }}</small>
+      <small>suma {{ formatMoney(DOUBLE_SURCHARGE) }}</small>
     </button>
     <div class="mix-price">
       <span>{{ name }}</span>

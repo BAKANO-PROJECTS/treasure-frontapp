@@ -5,7 +5,7 @@ import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import { formatMoney } from '@/utils/format'
 import { useCatalogStore } from '@/stores/catalog'
-import { doubleShot } from './double'
+import { DOUBLE_SURCHARGE, doubleLiquor } from './double'
 
 /**
  * Cóctel con cambio (pedido del cliente, 9-nov-2026): «Cuba Libre con Coca-Cola
@@ -54,10 +54,10 @@ const catalog = useCatalogStore()
 const isDouble = ref(false)
 const shot = computed(() => {
   const ids = props.product.recipe.map((r) => (typeof r.product === 'string' ? r.product : r.product._id))
-  return doubleShot(ids.map((id) => choice.value[id] || id), catalog.products)
+  return doubleLiquor(ids.map((id) => choice.value[id] || id), catalog.products)
 })
 const price = computed(
-  () => props.product.price + (liquorChanged.value ? LIQUOR_SURCHARGE : 0) + (isDouble.value && shot.value ? shot.value.price : 0),
+  () => props.product.price + (liquorChanged.value ? LIQUOR_SURCHARGE : 0) + (isDouble.value && shot.value ? DOUBLE_SURCHARGE : 0),
 )
 const name = computed(() => {
   const base = props.product.name + (isDouble.value ? ' doble' : '')
@@ -83,7 +83,7 @@ const name = computed(() => {
     <button v-if="shot" type="button" class="swap-double" :aria-pressed="isDouble" @click="isDouble = !isDouble">
       <i class="fa-solid" :class="isDouble ? 'fa-check' : 'fa-plus'" aria-hidden="true" />
       Doble
-      <small>suma {{ formatMoney(shot.price) }} (un trago de {{ clean(shot.liquor.name) }})</small>
+      <small>suma {{ formatMoney(DOUBLE_SURCHARGE) }} (otra medida de {{ clean(shot.name) }})</small>
     </button>
     <div class="swap-price">
       <span>{{ name }}</span>
