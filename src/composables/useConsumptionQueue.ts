@@ -28,6 +28,8 @@ export interface QueueEntry {
   swaps?: Array<{ from: string; to: string }>
   /** Trago o cóctel con acompañante; el nombre ya lo incluye. */
   mixers?: string[]
+  /** Trago o cóctel doble; nombre y precio ya lo incluyen. */
+  double?: boolean
   /** Pasajero de la cabina que lo consume (cuentas separadas). */
   consumerId?: string
   consumerName?: string
@@ -146,6 +148,7 @@ export function useConsumptionQueue(options: {
             courtesyKind: entry.courtesyKind,
             swaps: entry.swaps,
             mixers: entry.mixers,
+            double: entry.double,
             consumerId: entry.consumerId,
             idempotencyKey: entry.key,
             clientAt: entry.clientAt,

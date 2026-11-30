@@ -736,6 +736,8 @@ export interface ConsumptionPayload {
   swaps?: Array<{ from: string; to: string }>
   /** Trago o cóctel con acompañante (ids de gaseosa, agua o jugo que también se descuentan). */
   mixers?: string[]
+  /** Trago o cóctel doble: otra medida del licor principal, se cobra su trago. */
+  double?: boolean
   /** Wetsuit con otro valor por persona (IVA incluido). */
   customPrice?: number
   /** Motivo del otro valor (solo Gerencia). */

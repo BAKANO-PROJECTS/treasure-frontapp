@@ -249,25 +249,25 @@ onBeforeUnmount(() => {
 /** Cóctel al que se le está eligiendo el cambio de gaseosa o licor. */
 const swapping = shallowRef<Product | null>(null)
 
-function confirmSwap(swaps: Array<{ from: string; to: string }>, name: string, price: number) {
+function confirmSwap(swaps: Array<{ from: string; to: string }>, name: string, price: number, double: boolean) {
   const product = swapping.value
   swapping.value = null
-  if (product) tap(product, { swaps, name, price })
+  if (product) tap(product, { swaps, name, price, double })
 }
 
 /** Trago o cóctel al que se le está eligiendo el acompañante (gaseosa, agua o jugo). */
 const mixing = shallowRef<Product | null>(null)
 
-function confirmMixers(mixers: string[], name: string, price: number) {
+function confirmMixers(mixers: string[], name: string, price: number, double: boolean) {
   const product = mixing.value
   mixing.value = null
-  if (product) tap(product, { mixers, name, price })
+  if (product) tap(product, { mixers, name, price, double })
 }
 
 /** Un toque intencional suma una unidad a la cabina elegida. */
 function tap(
   product: Product,
-  change?: { swaps?: Array<{ from: string; to: string }>; mixers?: string[]; name: string; price: number },
+  change?: { swaps?: Array<{ from: string; to: string }>; mixers?: string[]; double?: boolean; name: string; price: number },
   consumerId: string | null = consumer.value,
 ) {
   if (blockedReason.value || !cruise.value || !cabin.value) {
@@ -283,6 +283,7 @@ function tap(
     price: change?.price ?? product.price,
     swaps: change?.swaps,
     mixers: change?.mixers,
+    double: change?.double || undefined,
     courtesy: Boolean(courtesyMode.value),
     courtesyReason: courtesyMode.value?.reason,
     courtesyKind: courtesyMode.value?.kind,

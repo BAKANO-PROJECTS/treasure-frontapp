@@ -3,6 +3,8 @@ import { computed, ref } from 'vue'
 import type { Product } from '@/types'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import { formatMoney } from '@/utils/format'
+import { useCatalogStore } from '@/stores/catalog'
+import { doubleShot } from './double'
 
 /**
  * Trago o cóctel con acompañante (pedido del bar, 19-nov-2026): «Aperol con Sprite»,
@@ -20,7 +22,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{
   close: []
-  confirm: [mixers: string[], name: string, price: number]
+  confirm: [mixers: string[], name: string, price: number, double: boolean]
 }>()
 
 const options = computed(() =>
@@ -36,16 +38,25 @@ function toggle(id: string) {
   else if (picked.value.length < MAX) picked.value = [...picked.value, id]
 }
 
-const name = computed(() =>
-  picked.value.length
-    ? `${props.product.name} + ${picked.value.map((id) => byId.value.get(id)?.name ?? '').join(', ')}`
-    : props.product.name,
+const catalog = useCatalogStore()
+const isDouble = ref(false)
+const shot = computed(() =>
+  doubleShot(
+    props.product.recipe.map((r) => (typeof r.product === 'string' ? r.product : r.product._id)),
+    catalog.products,
+  ),
 )
+const price = computed(() => props.product.price + (isDouble.value && shot.value ? shot.value.price : 0))
+
+const name = computed(() => {
+  const base = props.product.name + (isDouble.value ? ' doble' : '')
+  return picked.value.length ? `${base} + ${picked.value.map((id) => byId.value.get(id)?.name ?? '').join(', ')}` : base
+})
 </script>
 
 <template>
   <BaseModal :title="`${product.name} con acompañante`" :subtitle="target ? `Para ${target}` : undefined" @close="emit('close')">
-    <p class="mix-help">Elige con qué se sirve (hasta {{ MAX }}). Se descuenta del inventario y no cambia el precio.</p>
+    <p class="mix-help">Elige con qué se sirve (hasta {{ MAX }}). Se descuenta del inventario y no cambia el precio. Doble: otra medida del licor.</p>
     <p v-if="!options.length" class="mix-empty">No hay gaseosas, aguas ni jugos activos en el catálogo.</p>
     <div v-else class="mix-grid">
       <button
@@ -61,13 +72,18 @@ const name = computed(() =>
         {{ p.name }}
       </button>
     </div>
+    <button v-if="shot" type="button" class="mix-opt mix-double" :aria-pressed="isDouble" @click="isDouble = !isDouble">
+      <i class="fa-solid" :class="isDouble ? 'fa-check' : 'fa-plus'" aria-hidden="true" />
+      Doble
+      <small>suma {{ formatMoney(shot.price) }}</small>
+    </button>
     <div class="mix-price">
       <span>{{ name }}</span>
-      <strong>{{ formatMoney(product.price) }}</strong>
+      <strong>{{ formatMoney(price) }}</strong>
     </div>
     <template #footer>
       <button type="button" class="btn btn-secondary" @click="emit('close')">Cancelar</button>
-      <button type="button" class="btn btn-primary" :disabled="!picked.length" @click="emit('confirm', picked, name, product.price)">
+      <button type="button" class="btn btn-primary" :disabled="!picked.length && !isDouble" @click="emit('confirm', picked, name, price, isDouble && !!shot)">
         Agregar a la cuenta
       </button>
     </template>
@@ -111,6 +127,15 @@ const name = computed(() =>
 
   &:disabled {
     opacity: 0.45;
+  }
+}
+
+.mix-double {
+  margin-bottom: 1rem;
+
+  small {
+    font-weight: 400;
+    color: var(--ink-600);
   }
 }
 
