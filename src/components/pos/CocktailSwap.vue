@@ -15,6 +15,8 @@ import { DOUBLE_SURCHARGE, doubleLiquor } from './double'
  */
 const LIQUOR_SURCHARGE = 3
 const SWAPPABLE = ['licor', 'gaseosa']
+/** Gaseosa y agua se cambian entre sí: «Gin Tonic con Güitig» (2-dic-2026). */
+const familyOf = (category: string) => (category === 'agua' ? 'gaseosa' : category)
 
 const props = defineProps<{
   product: Product
@@ -34,9 +36,9 @@ const byId = computed(() => new Map(props.physical.map((p) => [p._id, p])))
 const lines = computed(() =>
   props.product.recipe.flatMap((r) => {
     const from = byId.value.get(typeof r.product === 'string' ? r.product : r.product._id)
-    if (!from || !SWAPPABLE.includes(from.category)) return []
+    if (!from || !SWAPPABLE.includes(familyOf(from.category))) return []
     const options = props.physical
-      .filter((p) => p.category === from.category && p.stockUnit === from.stockUnit)
+      .filter((p) => familyOf(p.category) === familyOf(from.category) && p.stockUnit === from.stockUnit)
       .sort((a, b) => a.name.localeCompare(b.name, 'es'))
       .map((p) => ({ value: p._id, label: clean(p.name), hint: p._id === from._id ? 'de la receta' : undefined }))
     return options.length > 1 ? [{ from, options }] : []
@@ -70,7 +72,7 @@ const name = computed(() => {
     <p v-if="!lines.length && !shot" class="swap-empty">Este cóctel no tiene gaseosa ni licor que se pueda cambiar.</p>
     <div v-for="l in lines" :key="l.from._id" class="swap-line">
       <span class="swap-label">
-        {{ l.from.category === 'licor' ? 'Licor' : 'Gaseosa' }}
+        {{ l.from.category === 'licor' ? 'Licor' : 'Gaseosa o agua' }}
         <small v-if="l.from.category === 'licor'">cambiarlo suma {{ formatMoney(LIQUOR_SURCHARGE) }}</small>
       </span>
       <BaseSelect
