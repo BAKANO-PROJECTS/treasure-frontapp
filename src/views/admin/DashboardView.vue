@@ -3,6 +3,7 @@ import { computed, onMounted, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BarSummary from '@/components/summary/BarSummary.vue'
 import OperationSummary from '@/components/summary/OperationSummary.vue'
+import WetsuitSummary from '@/components/summary/WetsuitSummary.vue'
 import GoalsModal from '@/components/summary/GoalsModal.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import SkeletonBlock from '@/components/ui/SkeletonBlock.vue'
@@ -30,8 +31,11 @@ const route = useRoute()
 const router = useRouter()
 const toast = useToastStore()
 
-type View = 'bar' | 'operacion'
-const view = computed<View>(() => (route.query.vista === 'operacion' ? 'operacion' : 'bar'))
+type View = 'bar' | 'wetsuits' | 'operacion'
+const view = computed<View>(() => (route.query.vista === 'operacion' || route.query.vista === 'wetsuits' ? route.query.vista : 'bar'))
+/** Bar y Wetsuits salen del mismo resumen (pestaña Wetsuits, 4-dic-2026). */
+const usesBar = computed(() => view.value !== 'operacion')
+const VIEW_TITLE: Record<View, string> = { bar: 'Bar', wetsuits: 'Wetsuits', operacion: 'Operación' }
 const periodo = computed<SummaryPeriodKind>(() =>
   route.query.periodo === 'mes' || route.query.periodo === 'crucero' ? route.query.periodo : 'ano',
 )
@@ -88,7 +92,7 @@ async function load() {
   const mine = ++seq
   loading.value = true
   try {
-    if (view.value === 'bar') {
+    if (usesBar.value) {
       const data = await apiBarSummary(periodo.value, valor.value)
       if (mine === seq) bar.value = data
     } else {
@@ -109,12 +113,12 @@ onMounted(async () => {
     // Sin la lista, el selector de crucero queda vacío; el resto funciona.
   }
 })
-watch(() => [view.value, periodo.value, valor.value], load, { immediate: true })
+watch(() => [usesBar.value, periodo.value, valor.value], load, { immediate: true })
 
 const periodLabel = computed(() => {
   if (periodo.value === 'ano') return valor.value
   if (periodo.value === 'mes') return monthTitle(valor.value)
-  return (view.value === 'bar' ? bar.value?.period.label : op.value?.period.label) ?? 'Crucero'
+  return (usesBar.value ? bar.value?.period.label : op.value?.period.label) ?? 'Crucero'
 })
 
 const goalsOpen = shallowRef(false)
@@ -122,7 +126,7 @@ const goalsOpen = shallowRef(false)
 function exportPdf() {
   // El navegador guarda la vista como PDF (sin el menú de la app); el nombre del archivo sale del título.
   const before = document.title
-  document.title = `Resumen ${view.value === 'bar' ? 'Bar' : 'Operación'} ${periodLabel.value} · Treasure of Galápagos`
+  document.title = `Resumen ${VIEW_TITLE[view.value]} ${periodLabel.value} · Treasure of Galápagos`
   window.print()
   document.title = before
 }
@@ -132,9 +136,9 @@ function exportPdf() {
   <div class="page summary-page">
     <header class="dash-head">
       <div>
-        <h1 class="page-title">Resumen · {{ view === 'bar' ? 'Bar' : 'Operación' }}</h1>
+        <h1 class="page-title">Resumen · {{ VIEW_TITLE[view] }}</h1>
         <p class="subtitle">
-          {{ view === 'bar' ? 'Solo Gerencia. Qué pasó, si está bien o mal y qué hacer.' : 'Pasajeros, ocupación, nacionalidades y días operados. Sin dinero: se exporta en PDF para los socios.' }}
+          {{ view === 'bar' ? 'Solo Gerencia. Qué pasó, si está bien o mal y qué hacer.' : view === 'wetsuits' ? 'Alquiler de wetsuits: cuánto entró, quién pagó y su factura.' : 'Pasajeros, ocupación, nacionalidades y días operados. Sin dinero: se exporta en PDF para los socios.' }}
         </p>
       </div>
       <div class="head-actions no-print">
@@ -151,6 +155,9 @@ function exportPdf() {
       <nav class="segs" aria-label="Vista">
         <button type="button" class="segs-item" :class="{ 'segs-item--on': view === 'bar' }" :aria-current="view === 'bar' ? 'page' : undefined" @click="go({ vista: 'bar' })">
           <i class="fa-solid fa-martini-glass-citrus" aria-hidden="true" /> Bar
+        </button>
+        <button type="button" class="segs-item" :class="{ 'segs-item--on': view === 'wetsuits' }" :aria-current="view === 'wetsuits' ? 'page' : undefined" @click="go({ vista: 'wetsuits' })">
+          <i class="fa-solid fa-person-swimming" aria-hidden="true" /> Wetsuits
         </button>
         <button type="button" class="segs-item" :class="{ 'segs-item--on': view === 'operacion' }" :aria-current="view === 'operacion' ? 'page' : undefined" @click="go({ vista: 'operacion' })">
           <i class="fa-solid fa-ship" aria-hidden="true" /> Operación
@@ -174,7 +181,7 @@ function exportPdf() {
         </div>
         <div v-else class="cruise-pick">
           <BaseSelect
-            :model-value="(view === 'bar' ? bar?.cruise?.id : op?.cruise?.id) ?? valor"
+            :model-value="(usesBar ? bar?.cruise?.id : op?.cruise?.id) ?? valor"
             :options="cruiseOptions"
             searchable
             placeholder="Buscar crucero por código…"
@@ -185,11 +192,12 @@ function exportPdf() {
       </div>
     </div>
 
-    <h2 class="print-only">Resumen · {{ view === 'bar' ? 'Bar' : 'Operación' }} · {{ periodLabel }}</h2>
+    <h2 class="print-only">Resumen · {{ VIEW_TITLE[view] }} · {{ periodLabel }}</h2>
 
-    <SkeletonBlock v-if="loading && !(view === 'bar' ? bar : op)" height="520px" />
+    <SkeletonBlock v-if="loading && !(usesBar ? bar : op)" height="520px" />
     <div v-else :class="{ busy: loading }">
       <BarSummary v-if="view === 'bar' && bar" :data="bar" @reload="load" @period="(p, v) => go({ periodo: p, valor: v })" />
+      <WetsuitSummary v-else-if="view === 'wetsuits' && bar" :data="bar" @period="(p, v) => go({ periodo: p, valor: v })" />
       <OperationSummary v-else-if="view === 'operacion' && op" :data="op" @period="(p, v) => go({ periodo: p, valor: v })" />
     </div>
 

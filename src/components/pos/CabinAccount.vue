@@ -37,6 +37,7 @@ const emit = defineEmits<{
   courtesy: [item: CabinConsumption]
   toggleCourtesy: []
   assign: [orderIds: string[], passengerId: string | null, lineKey: string]
+  sign: []
 }>()
 
 /**
@@ -200,6 +201,10 @@ const canAssign = computed(() => people.value.length > 1 && props.summary?.accou
         <strong class="account-cabin">Cabina {{ cabin.number }}</strong>
         <span class="account-names">{{ names(cabin) }}</span>
       </div>
+      <div class="head-actions">
+      <button type="button" class="courtesy-btn" @click="emit('sign')">
+        <i class="fa-solid fa-signature" aria-hidden="true" /> Firmar
+      </button>
       <button
         type="button"
         class="courtesy-btn"
@@ -210,6 +215,7 @@ const canAssign = computed(() => people.value.length > 1 && props.summary?.accou
         <i class="fa-solid" :class="courtesyMode ? 'fa-xmark' : 'fa-gift'" aria-hidden="true" />
         {{ courtesyMode ? 'Quitar cortesía' : 'Cortesía' }}
       </button>
+      </div>
     </header>
 
     <!-- Cuentas separadas: lo que se toque va a esta persona y llega asignado a Cuentas -->
@@ -413,6 +419,13 @@ const canAssign = computed(() => people.value.length > 1 && props.summary?.accou
   gap: 0.6rem 1rem;
   padding: 0.7rem 0.9rem 0.6rem;
   background: var(--powder-100);
+}
+
+.head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem;
 }
 
 .account-who {

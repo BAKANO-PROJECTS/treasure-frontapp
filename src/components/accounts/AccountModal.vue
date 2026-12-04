@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import type { AccountSummary, BillingLine, Cabin, Order } from '@/types'
 import BaseModal from '@/components/ui/BaseModal.vue'
+import PassengerSignModal from '@/components/pos/PassengerSignModal.vue'
 import PayerForm from '@/components/accounts/PayerForm.vue'
 import PaymentLines from '@/components/accounts/PaymentLines.vue'
 import QrCanvas from '@/components/ui/QrCanvas.vue'
@@ -38,6 +39,8 @@ import {
 import { dayKeyOf, formatDateTime, formatDayHeading, formatHour, formatMoney } from '@/utils/format'
 
 const props = defineProps<{ cruiseId: string; cabin: Cabin }>()
+/** Firmas del pasajero sobre sus consumos, para mostrarlas si reclama (4-dic-2026). */
+const signing = shallowRef(false)
 const emit = defineEmits<{ close: []; changed: []; groupWith: [cabinNumber: number] }>()
 
 const userStore = useUserStore()
@@ -728,6 +731,9 @@ async function resendSummary() {
           <button type="button" class="tool" :disabled="busy" @click="proforma(true)">
             <i class="fa-solid fa-download" aria-hidden="true" /> Descargar prefactura (PDF, inglés)
           </button>
+          <button type="button" class="tool" @click="signing = true">
+            <i class="fa-solid fa-signature" aria-hidden="true" /> Firmas del pasajero
+          </button>
         </div>
 
         <!-- Cuenta completa: lo pagado no desaparece (checklist 29-oct, 01) -->
@@ -1218,6 +1224,13 @@ async function resendSummary() {
         </ol>
       </details>
     </div>
+    <PassengerSignModal
+      v-if="signing"
+      :cruise-id="cruiseId"
+      :cabin-number="cabin.number"
+      :passengers="cabin.passengers.map((p) => p.name)"
+      @close="signing = false"
+    />
   </BaseModal>
 </template>
 

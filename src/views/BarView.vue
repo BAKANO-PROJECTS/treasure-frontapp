@@ -18,6 +18,8 @@ import CocktailBuilder from '@/components/pos/CocktailBuilder.vue'
 import CocktailSwap from '@/components/pos/CocktailSwap.vue'
 import MixerPick from '@/components/pos/MixerPick.vue'
 import CabinAccount from '@/components/pos/CabinAccount.vue'
+import PassengerSignModal from '@/components/pos/PassengerSignModal.vue'
+import MyCommissionModal from '@/components/pos/MyCommissionModal.vue'
 import TapConfirmation, { type TapState } from '@/components/pos/TapConfirmation.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BarMovementModal from '@/components/pos/BarMovementModal.vue'
@@ -63,6 +65,9 @@ const courtesyText = computed(() =>
 const showBuilder = shallowRef(false)
 const showQueue = shallowRef(false)
 const showMenu = shallowRef(false)
+/** Firma del pasajero y venta del bartender (4-dic-2026). */
+const signing = shallowRef(false)
+const showCommission = shallowRef(false)
 /** Rotura y salida junto a Cortesía (Bar-stock, 24-nov-2026). */
 const movement = shallowRef<'rotura' | 'salida' | null>(null)
 const showMovements = shallowRef(false)
@@ -686,6 +691,7 @@ function onEmptyCabin(number: number) {
               @courtesy="(item) => correctRecent(item, 'courtesy')"
               @toggle-courtesy="toggleCourtesy"
               @assign="assignLine"
+              @sign="signing = true"
             />
           </Transition>
         </aside>
@@ -768,6 +774,11 @@ function onEmptyCabin(number: number) {
           <strong>Movimientos del crucero</strong>
           <small>Cortesías, roturas y salidas, una por una.</small>
         </button>
+        <button type="button" class="menu-tile" @click="(showMenu = false), (showCommission = true)">
+          <i class="fa-solid fa-sack-dollar" aria-hidden="true" />
+          <strong>Mi venta y mi 10 %</strong>
+          <small>Lo vendido en el crucero y tu comisión.</small>
+        </button>
         <button type="button" class="menu-tile" @click="(showMenu = false), (showBuilder = true)">
           <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true" />
           <strong>Crear cóctel</strong>
@@ -796,6 +807,15 @@ function onEmptyCabin(number: number) {
     <BaseModal v-if="showMovements" title="Movimientos del crucero" subtitle="Cortesías, roturas y salidas." @close="showMovements = false">
       <BarMovementsList :show-value="false" />
     </BaseModal>
+
+    <PassengerSignModal
+      v-if="signing && cruise && cabin"
+      :cruise-id="cruise._id"
+      :cabin-number="cabin.number"
+      :passengers="cabin.passengers.map((p) => p.name)"
+      @close="signing = false"
+    />
+    <MyCommissionModal v-if="showCommission" @close="showCommission = false" />
 
     <CocktailSwap
       v-if="swapping"

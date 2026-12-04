@@ -792,6 +792,53 @@ export async function apiReviewHeld(id: string, decision: 'aceptar' | 'rechazar'
   return data.order
 }
 
+/** Consumo que el pasajero firma (firma del pasajero, 4-dic-2026). */
+export interface SignatureItem {
+  order: string
+  name: string
+  qty: number
+  total: number
+  courtesy: boolean
+  at: string
+}
+
+export interface CabinSignatures {
+  pending: { items: SignatureItem[]; total: number }
+  signatures: Array<{ id: string; signerName: string; items: SignatureItem[]; total: number; image: string; byName: string; signedAt: string }>
+}
+
+export async function apiCabinSignatures(cruiseId: string, cabinNumber: number) {
+  const { data } = await http.get<CabinSignatures>(`/signatures/${cruiseId}/${cabinNumber}`)
+  return data
+}
+
+export async function apiSignCabin(cruiseId: string, cabinNumber: number, payload: { signerName: string; image: string; orderIds: string[] }) {
+  await http.post(`/signatures/${cruiseId}/${cabinNumber}`, payload)
+}
+
+/** Venta del bartender y su 10 % (4-dic-2026): el crucero en curso y sus últimos cruceros. */
+export interface MyCommissionCruise {
+  id: string
+  code: string
+  routeFrom: string
+  routeTo: string
+  startDate: string
+  endDate: string | null
+  bartenderName: string
+  salesAll: number
+  sales: number
+  divisor: number
+  commission: number
+  paid: number
+  pending: number
+  state: 'pagada' | 'parcial' | 'pendiente' | 'en_curso' | 'retenida'
+}
+
+export async function apiMyCommissions() {
+  const { data } = await http.get<{ rate: number; cruises: MyCommissionCruise[] }>('/commissions/mine')
+  return data
+}
+
 export async function apiCabinSummary(cruiseId: string, cabinNumber: number) {
   const { data } = await http.get<{ summary: CabinSummary }>(
     `/consumptions/summary/${cruiseId}/${cabinNumber}`,
@@ -1029,6 +1076,22 @@ export interface BarSummary {
       noInvoice: number
       offRate: boolean
       overCabins: Array<{ cabin: number; pax: number; rented: number }>
+      tone: Tone
+    }>
+    /** Detalle por cabina (pestaña Wetsuits, 4-dic-2026). */
+    cabins: Array<{
+      cruise: string
+      code: string
+      cabin: number
+      rented: number
+      amount: number
+      payer: 'Cabina' | 'Agencia' | 'Cortesía'
+      method: string
+      billedTo: string
+      invoiceNumber: string
+      invoiceStatus: string
+      sriStatus: string
+      state: string
       tone: Tone
     }>
   }
