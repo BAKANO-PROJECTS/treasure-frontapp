@@ -20,7 +20,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ set: [product: Product, counted: number] }>()
 
-const ORDER_OF: ProductCategory[] = ['licor', 'vino', 'cerveza', 'gaseosa', 'agua', 'jugo', 'insumo', 'snack', 'otro']
+const ORDER_OF: ProductCategory[] = ['licor', 'vino', 'cerveza', 'gaseosa', 'agua', 'jugo', 'insumo', 'snack', 'souvenir', 'otro']
 /** Licores (y toda botella en ml: Baileys, Campari, vinos) se cuentan en cerradas + abierta (pedido del cliente). */
 const isLiquor = (p: Product) => p.category === 'licor' || (p.stockUnit === 'ml' && /^botella/i.test(p.containerLabel || ''))
 const OPEN_PARTS = [

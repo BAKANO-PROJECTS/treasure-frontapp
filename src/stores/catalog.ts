@@ -14,6 +14,7 @@ export const CATEGORY_LABELS: Record<ProductCategory, string> = {
   snack: 'Snacks',
   insumo: 'Insumos',
   servicio: 'Servicios',
+  souvenir: 'Souvenirs',
   otro: 'Otros',
 }
 
@@ -104,7 +105,7 @@ export function servingIconOf(p: Product): ServingIconKind | null {
 }
 
 /** Grupo de color del Bar: las bebidas sin alcohol comparten uno. */
-export type BarGroup = 'coctel' | 'licor' | 'vino' | 'cerveza' | 'sin_alcohol' | 'servicio' | 'otro'
+export type BarGroup = 'coctel' | 'licor' | 'vino' | 'cerveza' | 'sin_alcohol' | 'servicio' | 'souvenir' | 'otro'
 export const BAR_GROUP_LABELS: Record<BarGroup, string> = {
   coctel: 'Cócteles',
   licor: 'Licores',
@@ -112,13 +113,14 @@ export const BAR_GROUP_LABELS: Record<BarGroup, string> = {
   cerveza: 'Cervezas',
   sin_alcohol: 'Sin alcohol',
   servicio: 'Servicios',
+  souvenir: 'Souvenirs',
   otro: 'Otros',
 }
 
 export function barGroupOf(p: Product): BarGroup {
   if (['gaseosa', 'agua', 'jugo', 'snack'].includes(p.category)) return 'sin_alcohol'
   if (p.category === 'coctel' || p.category === 'licor' || p.category === 'vino' || p.category === 'cerveza') return p.category
-  return p.category === 'servicio' ? 'servicio' : 'otro'
+  return p.category === 'servicio' || p.category === 'souvenir' ? p.category : 'otro'
 }
 
 /** Lo que se puede vender en el bar (las botellas-insumo no aparecen; los wetsuits van en su pestaña). */

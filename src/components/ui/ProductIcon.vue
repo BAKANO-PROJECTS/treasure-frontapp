@@ -14,6 +14,7 @@ const PATHS: Record<string, string> = {
   snack: 'M4 15c2-6 6-10 8-10s6 4 8 10c-3 2-5 3-8 3s-5-1-8-3Zm5-4 1 2m4-3 1 2',
   lime: 'M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16Zm0 2v12M6.3 8l11.4 8M6.3 16 17.7 8',
   glass: 'M7 3h10l-1 18H8L7 3Zm1 6h8',
+  souvenir: 'M9 3 4 6l2 4 2-1v12h8V9l2 1 2-4-5-3a3 3 0 0 1-6 0Z',
 }
 
 const path = PATHS[props.icon] ?? PATHS.glass

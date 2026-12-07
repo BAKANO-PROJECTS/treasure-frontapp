@@ -140,7 +140,7 @@ const categories = computed(() => {
   return (Object.keys(CATEGORY_LABELS) as ProductCategory[]).filter((c) => present.has(c))
 })
 
-const GROUP_ORDER: BarGroup[] = ['coctel', 'licor', 'vino', 'cerveza', 'sin_alcohol', 'servicio', 'otro']
+const GROUP_ORDER: BarGroup[] = ['coctel', 'licor', 'vino', 'cerveza', 'sin_alcohol', 'servicio', 'souvenir', 'otro']
 
 /** Filtros de categoría con su punto de color; las sin alcohol van juntas. */
 const groupChips = computed(() => {
@@ -763,6 +763,7 @@ function onTap(p: Product) {
 .cat-sin_alcohol { --cat-color: #3a6ea5; --cat-tint: #e3ecf6; }
 .cat-servicio,
 .cat-otro { --cat-color: #8a96a0; --cat-tint: #eef1f3; }
+.cat-souvenir { --cat-color: #6b4fa0; --cat-tint: #efeaf6; }
 
 // Modo noche (opcional): mismos papeles, tokens de noche.
 .catalog:is(.bar--night *) {
@@ -785,6 +786,7 @@ function onTap(p: Product) {
 .cat-sin_alcohol:is(.bar--night *) { --cat-color: #7aa8d8; --cat-tint: #1a2838; }
 .cat-servicio:is(.bar--night *),
 .cat-otro:is(.bar--night *) { --cat-color: #a3aeb7; --cat-tint: #22303b; }
+.cat-souvenir:is(.bar--night *) { --cat-color: #a98fd6; --cat-tint: #261f33; }
 .drink--off:is(.bar--night *) { --cat-color: #6b7f8f; --cat-tint: #22303b; }
 
 .cat-dot {

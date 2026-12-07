@@ -28,6 +28,7 @@ export type ProductCategory =
   | 'snack'
   | 'insumo'
   | 'servicio'
+  | 'souvenir'
   | 'otro'
 
 export type ProductKind = 'fisico' | 'receta' | 'servicio'

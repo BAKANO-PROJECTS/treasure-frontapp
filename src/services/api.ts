@@ -1029,6 +1029,7 @@ export interface BarSummary {
     bar: number
     wetsuits: number
     services: number
+    souvenirs: number
     consumed: number
     collected: number
     collectedPct: number | null

@@ -40,6 +40,7 @@ const ICONS: Record<string, string> = {
   snack: 'Snack',
   lime: 'Cítrico / hierba',
   glass: 'Vaso',
+  souvenir: 'Souvenir',
 }
 
 const editing = props.product

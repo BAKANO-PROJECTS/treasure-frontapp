@@ -63,7 +63,8 @@ const todo = computed(() => props.data.actions.length)
 const todoText = computed(() => (todo.value ? `Hay ${todo.value} ${todo.value === 1 ? 'cosa' : 'cosas'} por hacer.` : 'Nada pendiente.'))
 const sentence = computed(() => {
   const d = props.data
-  const sold = `el bar vendió ${money(f.value.bar)} y los wetsuits ${money(f.value.wetsuits)}`
+  const souv = f.value.souvenirs > 0 ? `, los souvenirs ${money(f.value.souvenirs)}` : ''
+  const sold = `el bar vendió ${money(f.value.bar)}${souv} y los wetsuits ${money(f.value.wetsuits)}`
   if (kind.value === 'ano') {
     const prev = f.value.compare[0]
     const cmp = !prev || prev.value === null ? 'No hay año anterior para comparar.' : `Frente a ${prev.label}: ${compareText([prev], f.value.bar)}.`
@@ -78,7 +79,8 @@ const sentence = computed(() => {
     return `En ${monthLong(d.period.value)} ${sold} en ${n} ${n === 1 ? 'crucero' : 'cruceros'}.${closingText} ${todoText.value}`
   }
   const c = d.cruise!
-  const base = `${c.code} vendió ${money(f.value.bar)} en bar y ${money(f.value.wetsuits)} en wetsuits.`
+  const souvCruise = f.value.souvenirs > 0 ? `, ${money(f.value.souvenirs)} en souvenirs` : ''
+  const base = `${c.code} vendió ${money(f.value.bar)} en bar${souvCruise} y ${money(f.value.wetsuits)} en wetsuits.`
   if (c.status === 'abordo' && c.end === todayKey()) {
     return `${base} Termina hoy${f.value.pendingCabins ? ` con las ${f.value.pendingCabins} cuentas sin aprobar ni cobrar` : ' con todo cobrado'}.`
   }
