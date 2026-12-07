@@ -43,7 +43,7 @@ async function open() {
 </script>
 
 <template>
-  <BaseModal title="Mi venta y mi 10 %" subtitle="Comisión = 10 % de lo cobrado en bar ÷ 1,21. Sin wetsuits ni cortesías." @close="$emit('close')">
+  <BaseModal title="Mi venta y mi 10 %" @close="$emit('close')">
     <form v-if="!unlocked" class="unlock" @submit.prevent="open">
       <label for="commission-key">Clave que te dio Gerencia</label>
       <div class="unlock-row">
