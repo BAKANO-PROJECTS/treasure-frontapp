@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { onMounted, shallowRef } from 'vue'
+import { shallowRef } from 'vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
-import SkeletonList from '@/components/ui/SkeletonList.vue'
 import CruiseTag from '@/components/cruises/CruiseTag.vue'
 import { apiMyCommissions, type MyCommissionCruise } from '@/services/api'
 import { apiErrorMessage } from '@/services/httpBase'
@@ -15,7 +14,10 @@ defineEmits<{ close: [] }>()
 
 const cruises = shallowRef<MyCommissionCruise[]>([])
 const error = shallowRef('')
-const loading = shallowRef(true)
+const loading = shallowRef(false)
+// Gerencia da la clave cuando quiere que lo vean (7-dic-2026); no se guarda en la tableta.
+const key = shallowRef('')
+const unlocked = shallowRef(false)
 const money = (v: number) => formatMoney(v)
 const STATE: Record<MyCommissionCruise['state'], { label: string; tone: string }> = {
   en_curso: { label: 'En curso', tone: 'gris' },
@@ -25,21 +27,33 @@ const STATE: Record<MyCommissionCruise['state'], { label: string; tone: string }
   retenida: { label: 'Retenida: falta asignar bartender', tone: 'rojo' },
 }
 
-onMounted(async () => {
+async function open() {
+  if (loading.value || !key.value.trim()) return
+  loading.value = true
+  error.value = ''
   try {
-    cruises.value = (await apiMyCommissions()).cruises
+    cruises.value = (await apiMyCommissions(key.value.trim())).cruises
+    unlocked.value = true
   } catch (err) {
     error.value = apiErrorMessage(err)
   } finally {
     loading.value = false
   }
-})
+}
 </script>
 
 <template>
   <BaseModal title="Mi venta y mi 10 %" subtitle="Comisión = 10 % de lo cobrado en bar ÷ 1,21. Sin wetsuits ni cortesías." @close="$emit('close')">
-    <SkeletonList v-if="loading" :rows="3" />
-    <p v-else-if="error" class="empty">{{ error }}</p>
+    <form v-if="!unlocked" class="unlock" @submit.prevent="open">
+      <label for="commission-key">Clave que te dio Gerencia</label>
+      <div class="unlock-row">
+        <input id="commission-key" v-model="key" type="password" autocomplete="off" required :aria-invalid="!!error" aria-describedby="commission-key-error" />
+        <button type="submit" class="btn btn-primary" :disabled="loading || !key.trim()">
+          <i class="fa-solid" :class="loading ? 'fa-spinner fa-spin' : 'fa-lock-open'" aria-hidden="true" /> Ver
+        </button>
+      </div>
+      <p id="commission-key-error" class="unlock-error" role="alert">{{ error }}</p>
+    </form>
     <p v-else-if="!cruises.length" class="empty">Todavía no hay ventas de bar a tu nombre.</p>
     <ul v-else class="list">
       <li v-for="c in cruises" :key="c.id" class="item">
@@ -75,6 +89,35 @@ onMounted(async () => {
 .empty {
   margin: 0;
   color: var(--ink-600);
+}
+
+.unlock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  label {
+    font-weight: 600;
+    color: var(--navy-900);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    font-size: 1.1rem;
+  }
+}
+
+.unlock-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.unlock-error {
+  min-height: 1.2em;
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--pill-danger-ink);
 }
 
 .list {

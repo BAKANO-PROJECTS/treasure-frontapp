@@ -9,6 +9,7 @@ import {
   apiCommissionReceipt,
   apiCreateAgencyInvoice,
   apiCreateCommissionPayment,
+  apiSetCommissionKey,
   apiVoidAgencyInvoice,
   apiVoidCommissionPayment,
   type BarSummary,
@@ -184,6 +185,23 @@ async function pay() {
     toast.error(apiErrorMessage(err))
   } finally {
     payForm.saving = false
+  }
+}
+/** Clave con la que el bartender ve su 10 % en la tableta (7-dic-2026). */
+async function setCommissionKey() {
+  const key = await confirm.askReason({
+    title: 'Clave para ver el 10 %',
+    message: 'El bartender la escribe en Bar → Más → «Mi venta y mi 10 %». Reemplaza la anterior: la vieja deja de servir.',
+    confirmLabel: 'Guardar clave',
+    icon: 'fa-key',
+    reason: { label: 'Nueva clave (mínimo 4 caracteres)' },
+  })
+  if (!key) return
+  try {
+    await apiSetCommissionKey(key)
+    toast.success('Clave guardada. Pásasela al bartender cuando quieras que vea su 10 %.')
+  } catch (err) {
+    toast.error(apiErrorMessage(err))
   }
 }
 const historyOpen = shallowRef(false)
@@ -503,9 +521,14 @@ const METHOD_LABEL: Record<string, string> = { tarjeta: 'Tarjeta', efectivo: 'Ef
       <section id="comisiones" class="ins-card" :class="{ 'ins-card--wide': kind === 'mes' }" aria-labelledby="b-com">
         <div class="card-head">
           <h3 id="b-com">{{ kind === 'ano' ? 'Comisiones del año' : kind === 'crucero' ? 'Comisión del crucero' : 'Comisiones del bartender' }}</h3>
-          <button v-if="kind !== 'crucero'" type="button" class="btn-text" @click="historyOpen = !historyOpen">
-            {{ historyOpen ? 'Ocultar historial' : 'Ver historial de pagos' }}
-          </button>
+          <div class="head-actions">
+            <button type="button" class="btn-text" @click="setCommissionKey">
+              <i class="fa-solid fa-key" aria-hidden="true" /> Clave del 10 %
+            </button>
+            <button v-if="kind !== 'crucero'" type="button" class="btn-text" @click="historyOpen = !historyOpen">
+              {{ historyOpen ? 'Ocultar historial' : 'Ver historial de pagos' }}
+            </button>
+          </div>
         </div>
         <template v-if="kind === 'ano'">
           <dl class="lines">
@@ -1159,6 +1182,12 @@ const METHOD_LABEL: Record<string, string> = { tarjeta: 'Tarjeta', efectivo: 'Ef
   margin-top: 0.4rem;
   padding-top: 0.4rem;
   border-top: 1px solid var(--line);
+}
+
+.head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
 }
 
 .card-head {

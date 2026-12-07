@@ -834,8 +834,8 @@ export interface MyCommissionCruise {
   state: 'pagada' | 'parcial' | 'pendiente' | 'en_curso' | 'retenida'
 }
 
-export async function apiMyCommissions() {
-  const { data } = await http.get<{ rate: number; cruises: MyCommissionCruise[] }>('/commissions/mine')
+export async function apiMyCommissions(key: string) {
+  const { data } = await http.post<{ rate: number; cruises: MyCommissionCruise[] }>('/commissions/mine', { key })
   return data
 }
 
@@ -975,6 +975,11 @@ export async function apiOwnerPanel(params: { cruiseId?: string; from?: string; 
 export async function apiCommissions() {
   const { data } = await http.get<CommissionSummary>('/commissions')
   return data
+}
+
+/** Gerencia pone o cambia la clave con la que el bartender ve su 10 %. */
+export async function apiSetCommissionKey(key: string) {
+  await http.put('/commissions/key', { key })
 }
 
 export async function apiCreateCommissionPayment(payload: {
